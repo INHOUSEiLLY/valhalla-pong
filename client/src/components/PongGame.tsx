@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useAudio } from '@/lib/stores/useAudio';
 import { useGame } from '@/lib/stores/useGame';
+import { usePaddleControls } from '@/lib/stores/usePaddleControls';
 import type { Difficulty } from '@/lib/stores/useGame';
 
 enum Controls {
@@ -28,9 +29,13 @@ const Paddle = forwardRef<THREE.Mesh, PaddleProps>(({ position, side, isAI = fal
   const MOVE_SPEED = 0.15;
   const BOUNDARY = 4.5;
 
-  const controlsRef = useRef({ up: false, down: false });
   const { phase, mode } = useGame();
+  const { left, right, setLeftUp, setLeftDown, setRightUp, setRightDown } = usePaddleControls();
   const initialPosition = useRef(position);
+  
+  const controls = side === 'left' ? left : right;
+  const setUp = side === 'left' ? setLeftUp : setRightUp;
+  const setDown = side === 'left' ? setLeftDown : setRightDown;
 
   useEffect(() => {
     if (phase === 'ready' && ref && typeof ref !== 'function' && ref.current) {
@@ -57,19 +62,19 @@ const Paddle = forwardRef<THREE.Mesh, PaddleProps>(({ position, side, isAI = fal
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (upKeys.includes(e.key) || upKeys.includes(e.code)) {
-        controlsRef.current.up = true;
+        setUp(true);
       }
       if (downKeys.includes(e.key) || downKeys.includes(e.code)) {
-        controlsRef.current.down = true;
+        setDown(true);
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
       if (upKeys.includes(e.key) || upKeys.includes(e.code)) {
-        controlsRef.current.up = false;
+        setUp(false);
       }
       if (downKeys.includes(e.key) || downKeys.includes(e.code)) {
-        controlsRef.current.down = false;
+        setDown(false);
       }
     };
 
@@ -79,8 +84,10 @@ const Paddle = forwardRef<THREE.Mesh, PaddleProps>(({ position, side, isAI = fal
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      setUp(false);
+      setDown(false);
     };
-  }, [side, isAI, mode]);
+  }, [side, isAI, mode, setUp, setDown]);
 
   useFrame(() => {
     if (!ref || typeof ref === 'function') return;
@@ -103,10 +110,10 @@ const Paddle = forwardRef<THREE.Mesh, PaddleProps>(({ position, side, isAI = fal
         }
       }
     } else if (!isAI) {
-      if (controlsRef.current.up && ref.current.position.y < BOUNDARY) {
+      if (controls.up && ref.current.position.y < BOUNDARY) {
         ref.current.position.y += MOVE_SPEED;
       }
-      if (controlsRef.current.down && ref.current.position.y > -BOUNDARY) {
+      if (controls.down && ref.current.position.y > -BOUNDARY) {
         ref.current.position.y -= MOVE_SPEED;
       }
     }
@@ -279,6 +286,7 @@ export function PongScene({ onScoreUpdate, onGameOver }: PongSceneProps) {
   const ballRef = useRef<THREE.Group>(null);
   const { playSuccess } = useAudio();
   const { mode, difficulty, phase, restart: gameRestart } = useGame();
+  const { reset: resetControls } = usePaddleControls();
 
   const WIN_SCORE = 10;
 
@@ -287,8 +295,9 @@ export function PongScene({ onScoreUpdate, onGameOver }: PongSceneProps) {
       setScore({ left: 0, right: 0 });
       onScoreUpdate({ left: 0, right: 0 });
       setResetTrigger(prev => prev + 1);
+      resetControls();
     }
-  }, [phase, onScoreUpdate]);
+  }, [phase, onScoreUpdate, resetControls]);
 
   useEffect(() => {
     console.log('Pong controls initialized:', mode === 'single' ? 'Single player mode' : 'Two player mode');
@@ -355,12 +364,12 @@ export function Scoreboard({ score }: { score: { left: number; right: number } }
   return (
     <div style={{
       position: 'absolute',
-      top: '20px',
+      top: 'clamp(15px, 3vh, 20px)',
       left: '50%',
       transform: 'translateX(-50%)',
       display: 'flex',
-      gap: '60px',
-      fontSize: '48px',
+      gap: 'clamp(40px, 8vw, 60px)',
+      fontSize: 'clamp(32px, 8vw, 48px)',
       fontWeight: 'bold',
       color: '#ffffff',
       textShadow: '0 0 10px #ff6600, 0 0 20px #ff6600, 0 0 30px #ff6600',

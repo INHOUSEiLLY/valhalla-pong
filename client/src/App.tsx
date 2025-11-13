@@ -5,6 +5,7 @@ import "@fontsource/inter";
 import { PongScene, Scoreboard } from "./components/PongGame";
 import { SoundManager } from "./components/SoundManager";
 import { MainMenu, PauseMenu, GameOver } from "./components/GameUI";
+import { TouchControls } from "./components/TouchControls";
 import { useGame } from "./lib/stores/useGame";
 
 enum Controls {
@@ -19,10 +20,12 @@ function App() {
   const [showCanvas, setShowCanvas] = useState(false);
   const [score, setScore] = useState({ left: 0, right: 0 });
   const [winner, setWinner] = useState<'left' | 'right' | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
   const { phase, mode, pause, resume } = useGame();
 
   useEffect(() => {
     setShowCanvas(true);
+    setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0);
   }, []);
 
   useEffect(() => {
@@ -88,7 +91,9 @@ function App() {
           
           <SoundManager />
           
-          {(phase === 'playing' || phase === 'paused') && (
+          {isTouchDevice && <TouchControls />}
+          
+          {(phase === 'playing' || phase === 'paused') && !isTouchDevice && (
             <div style={{
               position: 'absolute',
               bottom: '20px',

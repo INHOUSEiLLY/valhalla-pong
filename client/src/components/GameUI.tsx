@@ -35,25 +35,25 @@ export function MainMenu() {
       fontFamily: 'Inter, sans-serif'
     }}>
       <h1 style={{
-        fontSize: '64px',
+        fontSize: 'clamp(32px, 10vw, 64px)',
         fontWeight: 'bold',
         color: '#ffffff',
         textShadow: '0 0 20px #ff6600, 0 0 40px #ff6600',
-        marginBottom: '40px'
+        marginBottom: 'clamp(20px, 5vh, 40px)'
       }}>
         VALHALLA PONG
       </h1>
 
-      <div style={{ marginBottom: '30px' }}>
-        <h2 style={{ fontSize: '24px', color: '#ffffff', marginBottom: '15px', textAlign: 'center' }}>
+      <div style={{ marginBottom: 'clamp(20px, 4vh, 30px)' }}>
+        <h2 style={{ fontSize: 'clamp(18px, 4vw, 24px)', color: '#ffffff', marginBottom: '15px', textAlign: 'center' }}>
           Game Mode
         </h2>
-        <div style={{ display: 'flex', gap: '15px' }}>
+        <div style={{ display: 'flex', gap: 'clamp(10px, 2vw, 15px)', flexWrap: 'wrap', justifyContent: 'center' }}>
           <button
             onClick={() => handleModeSelect('single')}
             style={{
-              padding: '15px 30px',
-              fontSize: '18px',
+              padding: 'clamp(12px, 2vh, 15px) clamp(20px, 4vw, 30px)',
+              fontSize: 'clamp(14px, 3vw, 18px)',
               fontWeight: 'bold',
               background: mode === 'single' ? '#ff6600' : '#333',
               color: '#ffffff',
@@ -69,8 +69,8 @@ export function MainMenu() {
           <button
             onClick={() => handleModeSelect('two-player')}
             style={{
-              padding: '15px 30px',
-              fontSize: '18px',
+              padding: 'clamp(12px, 2vh, 15px) clamp(20px, 4vw, 30px)',
+              fontSize: 'clamp(14px, 3vw, 18px)',
               fontWeight: 'bold',
               background: mode === 'two-player' ? '#ff6600' : '#333',
               color: '#ffffff',
@@ -87,16 +87,16 @@ export function MainMenu() {
       </div>
 
       {mode === 'single' && (
-        <div style={{ marginBottom: '30px' }}>
-          <h2 style={{ fontSize: '24px', color: '#ffffff', marginBottom: '15px', textAlign: 'center' }}>
+        <div style={{ marginBottom: 'clamp(20px, 4vh, 30px)' }}>
+          <h2 style={{ fontSize: 'clamp(18px, 4vw, 24px)', color: '#ffffff', marginBottom: '15px', textAlign: 'center' }}>
             Difficulty
           </h2>
-          <div style={{ display: 'flex', gap: '15px' }}>
+          <div style={{ display: 'flex', gap: 'clamp(10px, 2vw, 15px)', flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               onClick={() => handleDifficultySelect('easy')}
               style={{
-                padding: '12px 25px',
-                fontSize: '16px',
+                padding: 'clamp(10px, 2vh, 12px) clamp(18px, 3vw, 25px)',
+                fontSize: 'clamp(14px, 2.5vw, 16px)',
                 fontWeight: 'bold',
                 background: difficulty === 'easy' ? '#00cc00' : '#333',
                 color: '#ffffff',
@@ -112,8 +112,8 @@ export function MainMenu() {
             <button
               onClick={() => handleDifficultySelect('medium')}
               style={{
-                padding: '12px 25px',
-                fontSize: '16px',
+                padding: 'clamp(10px, 2vh, 12px) clamp(18px, 3vw, 25px)',
+                fontSize: 'clamp(14px, 2.5vw, 16px)',
                 fontWeight: 'bold',
                 background: difficulty === 'medium' ? '#ffaa00' : '#333',
                 color: '#ffffff',
@@ -129,8 +129,8 @@ export function MainMenu() {
             <button
               onClick={() => handleDifficultySelect('hard')}
               style={{
-                padding: '12px 25px',
-                fontSize: '16px',
+                padding: 'clamp(10px, 2vh, 12px) clamp(18px, 3vw, 25px)',
+                fontSize: 'clamp(14px, 2.5vw, 16px)',
                 fontWeight: 'bold',
                 background: difficulty === 'hard' ? '#cc0000' : '#333',
                 color: '#ffffff',
@@ -150,8 +150,8 @@ export function MainMenu() {
       <button
         onClick={handleStart}
         style={{
-          padding: '20px 50px',
-          fontSize: '24px',
+          padding: 'clamp(15px, 3vh, 20px) clamp(30px, 8vw, 50px)',
+          fontSize: 'clamp(18px, 4vw, 24px)',
           fontWeight: 'bold',
           background: '#ff6600',
           color: '#ffffff',
@@ -167,11 +167,12 @@ export function MainMenu() {
       </button>
 
       <div style={{
-        marginTop: '50px',
-        fontSize: '16px',
+        marginTop: 'clamp(30px, 6vh, 50px)',
+        fontSize: 'clamp(12px, 2.5vw, 16px)',
         color: '#aaa',
         textAlign: 'center',
-        lineHeight: '1.6'
+        lineHeight: '1.6',
+        padding: '0 20px'
       }}>
         <p>Press P or ESC to pause during gameplay</p>
         <p style={{ marginTop: '10px' }}>
@@ -201,21 +202,21 @@ export function PauseMenu() {
       fontFamily: 'Inter, sans-serif'
     }}>
       <h1 style={{
-        fontSize: '48px',
+        fontSize: 'clamp(32px, 8vw, 48px)',
         fontWeight: 'bold',
         color: '#ffffff',
         textShadow: '0 0 20px #ff6600',
-        marginBottom: '40px'
+        marginBottom: 'clamp(25px, 5vh, 40px)'
       }}>
         PAUSED
       </h1>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(15px, 3vh, 20px)' }}>
         <button
           onClick={resume}
           style={{
-            padding: '15px 40px',
-            fontSize: '20px',
+            padding: 'clamp(12px, 2vh, 15px) clamp(25px, 5vw, 40px)',
+            fontSize: 'clamp(16px, 3vw, 20px)',
             fontWeight: 'bold',
             background: '#ff6600',
             color: '#ffffff',
@@ -230,8 +231,8 @@ export function PauseMenu() {
         <button
           onClick={backToMenu}
           style={{
-            padding: '15px 40px',
-            fontSize: '20px',
+            padding: 'clamp(12px, 2vh, 15px) clamp(25px, 5vw, 40px)',
+            fontSize: 'clamp(16px, 3vw, 20px)',
             fontWeight: 'bold',
             background: '#333',
             color: '#ffffff',
@@ -245,9 +246,10 @@ export function PauseMenu() {
       </div>
 
       <p style={{
-        marginTop: '40px',
-        fontSize: '16px',
-        color: '#aaa'
+        marginTop: 'clamp(30px, 5vh, 40px)',
+        fontSize: 'clamp(12px, 2.5vw, 16px)',
+        color: '#aaa',
+        padding: '0 20px'
       }}>
         Press P or ESC to resume
       </p>
@@ -285,31 +287,34 @@ export function GameOver({ winner, score }: { winner: 'left' | 'right', score: {
       fontFamily: 'Inter, sans-serif'
     }}>
       <h1 style={{
-        fontSize: '56px',
+        fontSize: 'clamp(36px, 9vw, 56px)',
         fontWeight: 'bold',
         color: winner === 'left' ? '#ffaa00' : '#ff6600',
         textShadow: `0 0 30px ${winner === 'left' ? '#ffaa00' : '#ff6600'}`,
-        marginBottom: '20px'
+        marginBottom: 'clamp(15px, 3vh, 20px)',
+        textAlign: 'center',
+        padding: '0 20px'
       }}>
         {winnerText}
       </h1>
 
       <div style={{
-        fontSize: '40px',
+        fontSize: 'clamp(24px, 6vw, 40px)',
         fontWeight: 'bold',
         color: '#ffffff',
         textShadow: '0 0 10px #ff6600',
-        marginBottom: '40px'
+        marginBottom: 'clamp(30px, 5vh, 40px)',
+        textAlign: 'center'
       }}>
         Final Score: {score.left} - {score.right}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(12px, 2vh, 15px)' }}>
         <button
           onClick={handlePlayAgain}
           style={{
-            padding: '15px 40px',
-            fontSize: '20px',
+            padding: 'clamp(12px, 2vh, 15px) clamp(25px, 5vw, 40px)',
+            fontSize: 'clamp(16px, 3vw, 20px)',
             fontWeight: 'bold',
             background: '#ff6600',
             color: '#ffffff',
@@ -324,8 +329,8 @@ export function GameOver({ winner, score }: { winner: 'left' | 'right', score: {
         <button
           onClick={backToMenu}
           style={{
-            padding: '15px 40px',
-            fontSize: '20px',
+            padding: 'clamp(12px, 2vh, 15px) clamp(25px, 5vw, 40px)',
+            fontSize: 'clamp(16px, 3vw, 20px)',
             fontWeight: 'bold',
             background: '#333',
             color: '#ffffff',
