@@ -1,60 +1,114 @@
 import { useRef, useEffect, useState, forwardRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useKeyboardControls } from '@react-three/drei';
 import { useAudio } from '@/lib/stores/useAudio';
+import { useGame } from '@/lib/stores/useGame';
+import type { Difficulty } from '@/lib/stores/useGame';
 
 enum Controls {
   leftUp = 'leftUp',
   leftDown = 'leftDown',
   rightUp = 'rightUp',
   rightDown = 'rightDown',
+  pause = 'pause',
 }
 
 interface PaddleProps {
   position: [number, number, number];
   side: 'left' | 'right';
+  isAI?: boolean;
+  ballRef?: React.RefObject<THREE.Group>;
+  difficulty?: Difficulty;
 }
 
-const Paddle = forwardRef<THREE.Mesh, PaddleProps>(({ position, side }, ref) => {
+const Paddle = forwardRef<THREE.Mesh, PaddleProps>(({ position, side, isAI = false, ballRef, difficulty = 'medium' }, ref) => {
   const PADDLE_HEIGHT = 3;
   const PADDLE_WIDTH = 0.3;
   const PADDLE_DEPTH = 0.3;
   const MOVE_SPEED = 0.15;
   const BOUNDARY = 4.5;
 
-  const [subscribe, getControls] = useKeyboardControls<Controls>();
   const controlsRef = useRef({ up: false, down: false });
+  const { phase, mode } = useGame();
+  const initialPosition = useRef(position);
 
   useEffect(() => {
-    const upKey = side === 'left' ? 'leftUp' : 'rightUp';
-    const downKey = side === 'left' ? 'leftDown' : 'rightDown';
+    if (phase === 'ready' && ref && typeof ref !== 'function' && ref.current) {
+      ref.current.position.y = initialPosition.current[1];
+    }
+  }, [phase, ref]);
 
-    const unsubscribeUp = subscribe(
-      (state) => state[upKey as keyof typeof state],
-      (pressed) => { controlsRef.current.up = pressed; }
-    );
+  useEffect(() => {
+    if (isAI) return;
     
-    const unsubscribeDown = subscribe(
-      (state) => state[downKey as keyof typeof state],
-      (pressed) => { controlsRef.current.down = pressed; }
-    );
+    let upKeys: string[];
+    let downKeys: string[];
+    
+    if (mode === 'single' && side === 'left') {
+      upKeys = ['w', 'W', 'KeyW', 'ArrowUp'];
+      downKeys = ['s', 'S', 'KeyS', 'ArrowDown'];
+    } else if (side === 'left') {
+      upKeys = ['w', 'W', 'KeyW'];
+      downKeys = ['s', 'S', 'KeyS'];
+    } else {
+      upKeys = ['ArrowUp'];
+      downKeys = ['ArrowDown'];
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (upKeys.includes(e.key) || upKeys.includes(e.code)) {
+        controlsRef.current.up = true;
+      }
+      if (downKeys.includes(e.key) || downKeys.includes(e.code)) {
+        controlsRef.current.down = true;
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (upKeys.includes(e.key) || upKeys.includes(e.code)) {
+        controlsRef.current.up = false;
+      }
+      if (downKeys.includes(e.key) || downKeys.includes(e.code)) {
+        controlsRef.current.down = false;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
 
     return () => {
-      unsubscribeUp();
-      unsubscribeDown();
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [subscribe, side]);
+  }, [side, isAI, mode]);
 
   useFrame(() => {
     if (!ref || typeof ref === 'function') return;
     if (!ref.current) return;
+    if (phase !== 'playing') return;
 
-    if (controlsRef.current.up && ref.current.position.y < BOUNDARY) {
-      ref.current.position.y += MOVE_SPEED;
-    }
-    if (controlsRef.current.down && ref.current.position.y > -BOUNDARY) {
-      ref.current.position.y -= MOVE_SPEED;
+    if (isAI && ballRef?.current) {
+      const ballY = ballRef.current.position.y;
+      const paddleY = ref.current.position.y;
+      const diff = ballY - paddleY;
+      
+      const aiSpeed = difficulty === 'easy' ? 0.08 : difficulty === 'medium' ? 0.12 : 0.16;
+      const reactionThreshold = difficulty === 'easy' ? 0.8 : difficulty === 'medium' ? 0.5 : 0.2;
+      
+      if (Math.abs(diff) > reactionThreshold) {
+        if (diff > 0 && ref.current.position.y < BOUNDARY) {
+          ref.current.position.y += aiSpeed;
+        } else if (diff < 0 && ref.current.position.y > -BOUNDARY) {
+          ref.current.position.y -= aiSpeed;
+        }
+      }
+    } else if (!isAI) {
+      if (controlsRef.current.up && ref.current.position.y < BOUNDARY) {
+        ref.current.position.y += MOVE_SPEED;
+      }
+      if (controlsRef.current.down && ref.current.position.y > -BOUNDARY) {
+        ref.current.position.y -= MOVE_SPEED;
+      }
     }
   });
 
@@ -73,16 +127,16 @@ interface BallProps {
   resetTrigger: number;
 }
 
-function Ball({ onScore, leftPaddleRef, rightPaddleRef, resetTrigger }: BallProps) {
-  const meshRef = useRef<THREE.Mesh>(null);
+const Ball = forwardRef<THREE.Group, BallProps>(({ onScore, leftPaddleRef, rightPaddleRef, resetTrigger }, ref) => {
   const velocityRef = useRef({ x: 0.08, y: 0.05 });
   const isActiveRef = useRef(true);
   const { playHit } = useAudio();
+  const { phase } = useGame();
 
   useEffect(() => {
-    if (meshRef.current) {
+    if (ref && typeof ref !== 'function' && ref.current) {
       isActiveRef.current = false;
-      meshRef.current.position.set(0, 0, 0);
+      ref.current.position.set(0, 0, 0);
       const direction = Math.random() > 0.5 ? 1 : -1;
       velocityRef.current = {
         x: 0.08 * direction,
@@ -92,32 +146,32 @@ function Ball({ onScore, leftPaddleRef, rightPaddleRef, resetTrigger }: BallProp
         isActiveRef.current = true;
       }, 500);
     }
-  }, [resetTrigger]);
+  }, [resetTrigger, ref]);
 
   useFrame(() => {
-    if (!meshRef.current || !isActiveRef.current) return;
+    if (!ref || typeof ref === 'function' || !ref.current || !isActiveRef.current || phase !== 'playing') return;
 
     const BALL_RADIUS = 0.25;
     const PADDLE_HALF_HEIGHT = 1.5;
     const PADDLE_HALF_WIDTH = 0.15;
 
-    const prevX = meshRef.current.position.x;
-    const prevY = meshRef.current.position.y;
+    const prevX = ref.current.position.x;
+    const prevY = ref.current.position.y;
 
-    meshRef.current.position.x += velocityRef.current.x;
-    meshRef.current.position.y += velocityRef.current.y;
+    ref.current.position.x += velocityRef.current.x;
+    ref.current.position.y += velocityRef.current.y;
 
-    if (meshRef.current.position.y > 5.5 || meshRef.current.position.y < -5.5) {
+    if (ref.current.position.y > 5.5 || ref.current.position.y < -5.5) {
       velocityRef.current.y *= -1;
-      meshRef.current.position.y = meshRef.current.position.y > 0 ? 5.5 : -5.5;
+      ref.current.position.y = ref.current.position.y > 0 ? 5.5 : -5.5;
       playHit();
     }
 
     if (leftPaddleRef.current && velocityRef.current.x < 0) {
       const paddleX = leftPaddleRef.current.position.x;
       const paddleY = leftPaddleRef.current.position.y;
-      const ballX = meshRef.current.position.x;
-      const ballY = meshRef.current.position.y;
+      const ballX = ref.current.position.x;
+      const ballY = ref.current.position.y;
       
       const paddleLeft = paddleX - PADDLE_HALF_WIDTH;
       const paddleRight = paddleX + PADDLE_HALF_WIDTH;
@@ -130,7 +184,7 @@ function Ball({ onScore, leftPaddleRef, rightPaddleRef, resetTrigger }: BallProp
           ballY - BALL_RADIUS <= paddleTop) {
         velocityRef.current.x *= -1.05;
         velocityRef.current.y += (ballY - paddleY) * 0.05;
-        meshRef.current.position.x = paddleRight + BALL_RADIUS;
+        ref.current.position.x = paddleRight + BALL_RADIUS;
         playHit();
       }
     }
@@ -138,8 +192,8 @@ function Ball({ onScore, leftPaddleRef, rightPaddleRef, resetTrigger }: BallProp
     if (rightPaddleRef.current && velocityRef.current.x > 0) {
       const paddleX = rightPaddleRef.current.position.x;
       const paddleY = rightPaddleRef.current.position.y;
-      const ballX = meshRef.current.position.x;
-      const ballY = meshRef.current.position.y;
+      const ballX = ref.current.position.x;
+      const ballY = ref.current.position.y;
       
       const paddleLeft = paddleX - PADDLE_HALF_WIDTH;
       const paddleRight = paddleX + PADDLE_HALF_WIDTH;
@@ -152,28 +206,34 @@ function Ball({ onScore, leftPaddleRef, rightPaddleRef, resetTrigger }: BallProp
           ballY - BALL_RADIUS <= paddleTop) {
         velocityRef.current.x *= -1.05;
         velocityRef.current.y += (ballY - paddleY) * 0.05;
-        meshRef.current.position.x = paddleLeft - BALL_RADIUS;
+        ref.current.position.x = paddleLeft - BALL_RADIUS;
         playHit();
       }
     }
 
-    if (meshRef.current.position.x < -8) {
+    if (ref.current.position.x < -8) {
       isActiveRef.current = false;
       onScore('right');
     }
-    if (meshRef.current.position.x > 8) {
+    if (ref.current.position.x > 8) {
       isActiveRef.current = false;
       onScore('left');
     }
   });
 
   return (
-    <mesh ref={meshRef} position={[0, 0, 0]}>
-      <sphereGeometry args={[0.25, 16, 16]} />
-      <meshStandardMaterial color="#ffffff" emissive="#ffff00" emissiveIntensity={0.8} />
-    </mesh>
+    <group ref={ref} position={[0, 0, 0]}>
+      <mesh>
+        <sphereGeometry args={[0.25, 16, 16]} />
+        <meshStandardMaterial color="#ffffff" emissive="#ffff00" emissiveIntensity={1.2} />
+      </mesh>
+      <mesh>
+        <sphereGeometry args={[0.4, 16, 16]} />
+        <meshBasicMaterial color="#ffff00" transparent opacity={0.15} />
+      </mesh>
+    </group>
   );
-}
+});
 
 function Background() {
   const { viewport } = useThree();
@@ -208,18 +268,31 @@ function GameBoundary() {
 
 interface PongSceneProps {
   onScoreUpdate: (score: { left: number; right: number }) => void;
+  onGameOver: (winner: 'left' | 'right') => void;
 }
 
-export function PongScene({ onScoreUpdate }: PongSceneProps) {
+export function PongScene({ onScoreUpdate, onGameOver }: PongSceneProps) {
   const [score, setScore] = useState({ left: 0, right: 0 });
   const [resetTrigger, setResetTrigger] = useState(0);
   const leftPaddleRef = useRef<THREE.Mesh>(null);
   const rightPaddleRef = useRef<THREE.Mesh>(null);
+  const ballRef = useRef<THREE.Group>(null);
   const { playSuccess } = useAudio();
+  const { mode, difficulty, phase, restart: gameRestart } = useGame();
+
+  const WIN_SCORE = 10;
 
   useEffect(() => {
-    console.log('Pong controls initialized: Left paddle (W/S), Right paddle (Arrow Up/Down)');
-  }, []);
+    if (phase === 'ready') {
+      setScore({ left: 0, right: 0 });
+      onScoreUpdate({ left: 0, right: 0 });
+      setResetTrigger(prev => prev + 1);
+    }
+  }, [phase, onScoreUpdate]);
+
+  useEffect(() => {
+    console.log('Pong controls initialized:', mode === 'single' ? 'Single player mode' : 'Two player mode');
+  }, [mode]);
 
   const handleScore = (player: 'left' | 'right') => {
     const newScore = {
@@ -229,8 +302,17 @@ export function PongScene({ onScoreUpdate }: PongSceneProps) {
     setScore(newScore);
     onScoreUpdate(newScore);
     playSuccess();
-    setResetTrigger(prev => prev + 1);
-    console.log(`${player} player scored!`);
+    
+    if (newScore[player] >= WIN_SCORE) {
+      onGameOver(player);
+      setTimeout(() => {
+        useGame.getState().end();
+      }, 100);
+    } else {
+      setResetTrigger(prev => prev + 1);
+    }
+    
+    console.log(`${player} player scored! Score: ${newScore.left} - ${newScore.right}`);
   };
 
   return (
@@ -246,15 +328,20 @@ export function PongScene({ onScoreUpdate }: PongSceneProps) {
         ref={leftPaddleRef}
         position={[-7, 0, 0]} 
         side="left"
+        isAI={false}
       />
       
       <Paddle 
         ref={rightPaddleRef}
         position={[7, 0, 0]} 
         side="right"
+        isAI={mode === 'single'}
+        ballRef={ballRef}
+        difficulty={difficulty}
       />
       
       <Ball 
+        ref={ballRef}
         onScore={handleScore}
         leftPaddleRef={leftPaddleRef}
         rightPaddleRef={rightPaddleRef}
